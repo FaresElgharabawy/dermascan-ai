@@ -140,6 +140,12 @@ Recall by original diagnosis, which is where a screening tool shows its weak spo
 | df | 20 | 0.25 | 0.3844 | not cancer |
 | vasc | 18 | 0.0 | 0.078 | not cancer |
 
+**These numbers are on dermoscopy images.** The lesion fills the frame and the scope is held
+against the skin. A phone photo is a different kind of picture, and a score from one should not be
+trusted: on one phone photo the model still answered, but the heat map sat on the edge of the
+photo instead of on the lesion. The fix is to crop tightly around the lesion before uploading a
+phone photo.
+
 Reproduce exactly:
 
 ```bash
