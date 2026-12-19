@@ -1,17 +1,3 @@
-"""Train, tune the threshold, evaluate.
-
-Two-phase transfer learning:
-  phase 1  the pretrained body is frozen and only the new head trains, so random
-           head gradients cannot wreck good features early on
-  phase 2  the whole network trains, backbone at a 10x smaller learning rate,
-           cosine decay
-
-Class imbalance is handled twice: pos_weight in the loss, and a decision
-threshold tuned on the validation split instead of assuming 0.5.
-
-    python -m src.train --data-dir data/ham10000 --out-dir runs/resnet18
-    python -m src.train --data-dir data/ham10000 --out-dir runs/resnet18 --evaluate test
-"""
 from __future__ import annotations
 
 import argparse
@@ -36,10 +22,6 @@ def pick_device(name: str = "auto") -> torch.device:
         return torch.device(name)
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-
-# --------------------------------------------------------------------------- #
-# One pass over a loader
-# --------------------------------------------------------------------------- #
 
 def _run_epoch(model, loader, criterion, device, optimizer=None, scaler=None) -> Dict[str, float]:
     training = optimizer is not None
@@ -92,7 +74,6 @@ def _set_lr(optimizer, base_lrs: Sequence[float], factor: float) -> None:
 
 
 def collect(model, loader, device) -> tuple:
-    """Run the model over a loader and return (labels, probabilities)."""
     model.eval()
     probs: List[float] = []
     labels: List[int] = []
@@ -106,17 +87,7 @@ def collect(model, loader, device) -> tuple:
     return np.array(labels), np.array(probs)
 
 
-# --------------------------------------------------------------------------- #
-# Threshold
-# --------------------------------------------------------------------------- #
-
 def tune_threshold(y_true: np.ndarray, y_prob: np.ndarray) -> Dict[str, float]:
-    """Two cuts, both chosen on the validation split.
-
-    best_f1_threshold    balanced cut; ties go to the lower threshold, which
-                         flags more images, the right bias for screening
-    screening_threshold  highest cut that still catches >= 90% of cancers
-    """
     grid = [round(0.05 + 0.01 * i, 3) for i in range(91)]
 
     def rates(threshold: float):
@@ -152,10 +123,6 @@ def tune_threshold(y_true: np.ndarray, y_prob: np.ndarray) -> Dict[str, float]:
         "screening_specificity": screening["specificity"],
     }
 
-
-# --------------------------------------------------------------------------- #
-# Training
-# --------------------------------------------------------------------------- #
 
 def train(cfg: argparse.Namespace) -> Dict[str, object]:
     device = pick_device(cfg.device)
@@ -217,7 +184,6 @@ def train(cfg: argparse.Namespace) -> Dict[str, object]:
               f"auc {val_metrics['auc']:.4f} f1 {val_metrics['macro_f1']:.4f}"
               + ("  <- best" if epoch == best_epoch else ""), flush=True)
 
-    # pick the threshold on validation, then store it inside the checkpoint
     model, meta = M.load_checkpoint(out_dir / "best.pt", device)
     with torch.no_grad():
         val_true, val_prob = collect(model, loaders["val"], device)
@@ -233,10 +199,6 @@ def train(cfg: argparse.Namespace) -> Dict[str, object]:
     print(json.dumps(info, indent=2), flush=True)
     return result
 
-
-# --------------------------------------------------------------------------- #
-# Evaluation
-# --------------------------------------------------------------------------- #
 
 def metrics_dict(y_true, y_prob, threshold: float) -> Dict[str, object]:
     y_pred = (y_prob >= threshold).astype(int)
@@ -257,7 +219,6 @@ def metrics_dict(y_true, y_prob, threshold: float) -> Dict[str, object]:
 
 
 def recall_by_dx(dx: Sequence[str], y_prob: np.ndarray, threshold: float) -> Dict[str, Dict[str, object]]:
-    """How often each original diagnosis code is flagged as cancer."""
     frame = pd.DataFrame({"dx": list(dx), "prob": np.asarray(y_prob, dtype=float)})
     frame["flagged"] = (frame["prob"] >= threshold).astype(int)
     out = {}
@@ -275,7 +236,6 @@ def recall_by_dx(dx: Sequence[str], y_prob: np.ndarray, threshold: float) -> Dic
 def evaluate(checkpoint: str | Path, data_dir: str | Path, split: str = "test",
              out_dir: Optional[str | Path] = None, batch_size: int = 32,
              num_workers: int = 2, device: str = "auto") -> Dict[str, object]:
-    """Score a checkpoint on the val or test split and write metrics + plots."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -354,7 +314,6 @@ def evaluate(checkpoint: str | Path, data_dir: str | Path, split: str = "test",
 
 
 def to_markdown(result: Dict[str, object]) -> str:
-    """The results table, ready to paste into the README."""
     m = result["metrics"]
     cm = m["confusion_matrix"]
     lines = [
@@ -380,10 +339,6 @@ def to_markdown(result: Dict[str, object]) -> str:
                      f"{row['mean_score']} | {row['expected']} |")
     return "\n".join(lines) + "\n"
 
-
-# --------------------------------------------------------------------------- #
-# Command line
-# --------------------------------------------------------------------------- #
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Train or evaluate DermaScan-AI on HAM10000.")
