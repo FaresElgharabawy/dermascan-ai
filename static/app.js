@@ -5,6 +5,10 @@ const reset    = document.getElementById('reset');
 const statusEl = document.getElementById('status');
 const filename = document.getElementById('filename');
 const resultEl = document.getElementById('result');
+const dzTitle  = dropzone.querySelector('.dz-title');
+const dzHint   = dropzone.querySelector('.dz-hint');
+const DZ_TITLE = dzTitle.textContent;
+const DZ_HINT  = dzHint.textContent;
 
 let chosen = null;
 
@@ -28,6 +32,9 @@ function choose(file) {
   document.getElementById('original').src = URL.createObjectURL(file);
   analyse.disabled = false;
   resultEl.hidden = true;
+  dropzone.classList.add('has-file');
+  dzTitle.textContent = 'Photo ready to analyse';
+  dzHint.textContent = 'Click to choose a different photo';
   say('');
 }
 
@@ -64,6 +71,7 @@ window.addEventListener('paste', (e) => {
 analyse.addEventListener('click', async () => {
   if (!chosen) return;
   analyse.disabled = true;
+  analyse.classList.add('loading');
   reset.hidden = true;
   say('Reading the image...');
 
@@ -107,6 +115,7 @@ analyse.addEventListener('click', async () => {
     say(error.message, 'error');
   } finally {
     analyse.disabled = false;
+    analyse.classList.remove('loading');
     reset.hidden = false;
   }
 });
@@ -118,6 +127,9 @@ reset.addEventListener('click', () => {
   analyse.disabled = true;
   reset.hidden = true;
   resultEl.hidden = true;
+  dropzone.classList.remove('has-file');
+  dzTitle.textContent = DZ_TITLE;
+  dzHint.textContent = DZ_HINT;
   say('');
   input.click();
 });
