@@ -1,4 +1,3 @@
-"""The network, and the checkpoint format shared by training, the API and the CLI."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -12,7 +11,6 @@ SUPPORTED_ARCHS = ("resnet18", "resnet34", "resnet50", "efficientnet_b0")
 
 
 def build_model(arch: str = "resnet18", pretrained: bool = True, dropout: float = 0.2) -> nn.Module:
-    """A pretrained CNN with its last layer replaced by dropout + one logit."""
     if arch not in SUPPORTED_ARCHS:
         raise ValueError(f"arch must be one of {SUPPORTED_ARCHS}, got {arch!r}")
     weights = "IMAGENET1K_V1" if pretrained else None
@@ -43,7 +41,6 @@ def set_backbone_trainable(model: nn.Module, arch: str, trainable: bool) -> None
 
 
 def param_groups(model: nn.Module, arch: str, lr_head: float, lr_backbone: float):
-    """The new head learns fast, the pretrained body learns slowly."""
     return [
         {"params": head_parameters(model, arch), "lr": lr_head},
         {"params": backbone_parameters(model, arch), "lr": lr_backbone},
@@ -58,12 +55,10 @@ def count_parameters(model: nn.Module) -> Dict[str, int]:
 
 
 def gradcam_layer(model: nn.Module, arch: str) -> nn.Module:
-    """Last convolutional block: where Grad-CAM reads its activations."""
     return model.layer4[-1] if arch.startswith("resnet") else model.features[-1]
 
 
 def save_checkpoint(path: str | Path, model: nn.Module, meta: Dict[str, object]) -> Path:
-    """Weights plus everything needed to rebuild them, in one file."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     torch.save({"model_state": model.state_dict(), "meta": _plain(meta)}, path)
@@ -88,7 +83,6 @@ def load_checkpoint(path: str | Path, device="cpu") -> Tuple[nn.Module, Dict[str
 
 
 def _plain(value):
-    """Turn numpy scalars and Paths into plain types so torch.save stays portable."""
     if isinstance(value, dict):
         return {str(k): _plain(v) for k, v in value.items()}
     if isinstance(value, (list, tuple)):
