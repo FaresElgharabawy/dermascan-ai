@@ -1,9 +1,3 @@
-"""HAM10000: read the metadata, map 7 diagnoses to cancer / not cancer, split, load images.
-
-The dataset (Tschandl, Rosendahl & Kittler, 2018) has 10,015 dermoscopy images
-and a metadata CSV with one row per image. Images sit in two folders,
-HAM10000_images_part_1 and HAM10000_images_part_2, named <image_id>.jpg.
-"""
 from __future__ import annotations
 
 import random
@@ -29,9 +23,6 @@ CLASS_DESCRIPTIONS = {
     "vasc": "Vascular lesion (benign)",
 }
 
-# The diagnosis codes counted as "cancer". mel and bcc are malignant. akiec is
-# pre-cancerous: kept on the positive side because in screening a pre-cancerous
-# lesion should be flagged, not cleared. Change this one line to flip the choice.
 MALIGNANT_CLASSES = ("mel", "bcc", "akiec")
 
 LABEL_NAMES = {0: "not cancer", 1: "cancer"}
@@ -51,11 +42,6 @@ def set_seed(seed: int = 42) -> None:
 
 
 def find_dataset_root(path: str | Path) -> Path:
-    """Return the folder that holds HAM10000_metadata.csv.
-
-    Accepts the dataset folder itself or a parent of it (kagglehub downloads land
-    a couple of levels down), so you do not have to know the exact layout.
-    """
     path = Path(path).expanduser().resolve()
     if not path.exists():
         raise FileNotFoundError(f"dataset path does not exist: {path}")
@@ -67,7 +53,6 @@ def find_dataset_root(path: str | Path) -> Path:
 
 
 def build_index(root: str | Path) -> pd.DataFrame:
-    """Read the metadata CSV and attach image paths and the binary label."""
     root = find_dataset_root(root)
     meta = pd.read_csv(root / METADATA_FILENAME)
     meta.columns = [c.strip() for c in meta.columns]
@@ -92,7 +77,6 @@ def build_index(root: str | Path) -> pd.DataFrame:
 
     meta["label"] = meta["dx"].isin(MALIGNANT_CLASSES).astype(int)
     meta["dx_full"] = meta["dx"].map(CLASS_DESCRIPTIONS)
-    # a few rows have no lesion_id; treat each as its own lesion
     meta["lesion_id"] = meta["lesion_id"].replace("", np.nan).fillna(meta["image_id"])
 
     keep = ["image_id", "lesion_id", "dx", "dx_full", "label", "path"]
@@ -103,7 +87,6 @@ def build_index(root: str | Path) -> pd.DataFrame:
 
 
 def dataset_summary(frame: pd.DataFrame) -> Dict[str, object]:
-    """Counts, and the pos_weight the loss needs for the class imbalance."""
     per_class = frame["dx"].value_counts().reindex(CLASS_NAMES).fillna(0).astype(int)
     n_pos = int((frame["label"] == 1).sum())
     n_neg = int((frame["label"] == 0).sum())
@@ -120,12 +103,6 @@ def dataset_summary(frame: pd.DataFrame) -> Dict[str, object]:
 def split_by_lesion(
     frame: pd.DataFrame, val_frac: float = 0.15, test_frac: float = 0.15, seed: int = 42
 ) -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """Split on lesion_id, not on image.
-
-    10,015 images come from 7,470 lesions: some lesions have several photos. A
-    per-image split would put the same lesion in train and test and the scores
-    would look far better than the model is.
-    """
     rng = np.random.default_rng(seed)
     lesion_dx = frame.groupby("lesion_id")["dx"].agg(lambda s: s.value_counts().index[0]).reset_index()
 
@@ -135,7 +112,7 @@ def split_by_lesion(
         ids = group["lesion_id"].to_numpy().copy()
         rng.shuffle(ids)
         n = len(ids)
-        if n < 3:  # keep tiny classes in train
+        if n < 3:
             continue
         n_test = max(1, int(round(n * test_frac)))
         n_val = max(1, int(round(n * val_frac)))
@@ -154,11 +131,10 @@ def split_by_lesion(
 
 
 def make_transforms(img_size: int = 224):
-    """Augmentation for training, deterministic preprocessing for evaluation."""
     train_tf = transforms.Compose([
         transforms.RandomResizedCrop(img_size, scale=(0.75, 1.0), ratio=(0.9, 1.1)),
         transforms.RandomHorizontalFlip(),
-        transforms.RandomVerticalFlip(),          # dermoscopy has no fixed "up"
+        transforms.RandomVerticalFlip(),
         transforms.RandomRotation(20),
         transforms.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.15, hue=0.03),
         transforms.ToTensor(),
@@ -174,8 +150,6 @@ def make_transforms(img_size: int = 224):
 
 
 class HAM10000Dataset(Dataset):
-    """One item: image tensor, binary label, file path, original dx code."""
-
     def __init__(self, frame: pd.DataFrame, transform=None):
         self.frame = frame.reset_index(drop=True)
         self.transform = transform
