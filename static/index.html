@@ -4,44 +4,51 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DermaScan-AI · skin lesion screening</title>
-<meta name="description" content="Upload a dermoscopy image and get cancer / not cancer with the model's score and a heat map of where it looked. Educational project, not a diagnosis.">
+<meta name="description" content="Upload a dermoscopy image and get cancer or not cancer, with the model's score and a heat map of where it looked.">
+<meta name="theme-color" content="#ffffff">
 <link rel="stylesheet" href="/static/style.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%231f4e79'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23ffffff' opacity='.85'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%231f4e79'/%3E%3Ccircle cx='16' cy='16' r='7.5' fill='%23ffffff' opacity='.9'/%3E%3Ccircle cx='16' cy='16' r='2.6' fill='%231f4e79'/%3E%3C/svg%3E">
 </head>
 <body>
 
-<header class="site-header">
-  <div class="wrap header-inner">
-    <a class="brand" href="/">
-      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
-        <circle cx="16" cy="16" r="14" fill="#ffffff" opacity=".16"></circle>
-        <circle cx="16" cy="16" r="7" fill="#ffffff" opacity=".9"></circle>
-        <circle cx="16" cy="16" r="2.4" fill="#1f4e79"></circle>
+<header class="topbar">
+  <div class="shell topbar-inner">
+    <span class="brand">
+      <svg class="brand-mark" width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="15" fill="#1f4e79"></circle>
+        <circle cx="16" cy="16" r="7.5" fill="#ffffff" opacity=".92"></circle>
+        <circle cx="16" cy="16" r="2.6" fill="#1f4e79"></circle>
       </svg>
-      <span>DermaScan-AI</span>
-    </a>
-    <nav class="header-nav">
-      <a href="/docs">API</a>
-    </nav>
+      <span>DermaScan<span class="brand-thin">-AI</span></span>
+    </span>
+    <a class="api-link" href="/docs">API reference</a>
   </div>
 </header>
 
-<main class="wrap">
+<main class="shell">
 
   <section class="hero">
-    <h1>Does this lesion look like cancer?</h1>
-    <p>Upload a dermoscopy photo. The model answers cancer or not cancer, shows its score,
-       and marks the part of the image it used to decide.</p>
+    <p class="eyebrow">Skin lesion screening</p>
+    <h1>Does this lesion<br>look like cancer?</h1>
+    <p class="lede">Drop a dermoscopy photo. You get a verdict, the score behind it, and the part of
+       the image the model used to decide.</p>
+    <ul class="chips" aria-label="Built with">
+      <li>HAM10000</li>
+      <li>ResNet-18</li>
+      <li>Grad-CAM</li>
+    </ul>
   </section>
 
   <section class="card upload-card">
     <label class="dropzone" id="dropzone" for="file">
-      <svg class="dz-icon" width="42" height="42" viewBox="0 0 24 24" aria-hidden="true" fill="none"
-           stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 16V4"></path>
-        <path d="m7 9 5-5 5 5"></path>
-        <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"></path>
-      </svg>
+      <span class="dz-icon" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 16V4"></path>
+          <path d="m7 9 5-5 5 5"></path>
+          <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"></path>
+        </svg>
+      </span>
       <span class="dz-title">Drag a photo here, or click to choose</span>
       <span class="dz-hint">JPG, PNG or WebP, up to 10 MB</span>
       <input id="file" type="file" accept="image/*">
@@ -59,9 +66,9 @@
 
   <section id="result" class="result" hidden>
 
-    <div class="card verdict-card">
-      <div class="verdict-row">
-        <span id="badge" class="badge">&nbsp;</span>
+    <div class="card verdict">
+      <div class="verdict-head">
+        <span id="badge" class="badge"></span>
         <div class="score">
           <span id="score-value">–</span>
           <span class="score-label">cancer score</span>
@@ -75,38 +82,29 @@
       </dl>
     </div>
 
-    <div class="images">
-      <figure class="card">
-        <img id="original" alt="The image you uploaded">
+    <div class="panels">
+      <figure class="card panel">
+        <div class="frame"><img id="original" alt="The image you uploaded"></div>
         <figcaption>Your image</figcaption>
       </figure>
-      <figure class="card">
-        <img id="heatmap" alt="Heat map of where the model looked">
+      <figure class="card panel">
+        <div class="frame"><img id="heatmap" alt="Heat map of the area the model used"></div>
         <figcaption>Where the model looked</figcaption>
       </figure>
     </div>
 
-    <div class="card explain">
+    <div class="card why">
+      <p class="why-label">In one sentence</p>
       <p id="sentence"></p>
       <p class="hint" id="attention"></p>
     </div>
 
   </section>
 
-  <p class="disclaimer">
-    <strong>Not a medical diagnosis.</strong> A student project trained on HAM10000. It is not a medical
-    device and cannot rule cancer in or out. If a lesion is changing, bleeding or worrying you, see a
-    dermatologist.
-  </p>
-
 </main>
 
-<footer class="site-footer">
-  <div class="wrap">
-    <span>Fares Hisham · AIE231 Neural Networks</span>
-    <span>FastAPI + PyTorch · ResNet-18 on HAM10000</span>
-  </div>
-</footer>
+<p class="disclaimer">Not a medical diagnosis. A student project trained on HAM10000; it cannot rule
+   cancer in or out.</p>
 
 <script src="/static/app.js" defer></script>
 </body>
