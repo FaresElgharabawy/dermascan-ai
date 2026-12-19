@@ -1,15 +1,3 @@
-"""Predict one image, and show where the model looked.
-
-Grad-CAM (Selvaraju et al., 2017) weights the last convolutional feature maps by
-the gradient of the cancer score. That gives a coarse heat map of the pixels the
-prediction leaned on, which we turn into one plain sentence: which part of the
-image mattered, and whether the attention was tight or spread out.
-
-A heat map is a check on the model, not a diagnosis: one that sits on a ruler or
-a hair is a warning sign, not a finding.
-
-    python -m src.predict --checkpoint models/best.pt --image lesion.jpg
-"""
 from __future__ import annotations
 
 import argparse
@@ -36,8 +24,6 @@ DISCLAIMER = ("Educational project, not a medical diagnosis. Only a dermatologis
 
 
 class GradCAM:
-    """Hook-based Grad-CAM for a single-logit classifier."""
-
     def __init__(self, model: torch.nn.Module, layer: torch.nn.Module):
         self.model = model
         self.activations: Optional[torch.Tensor] = None
@@ -58,7 +44,6 @@ class GradCAM:
             handle.remove()
 
     def __call__(self, tensor: torch.Tensor) -> np.ndarray:
-        """tensor: (1, 3, H, W), already normalised. Returns a 0..1 map."""
         self.model.zero_grad(set_to_none=True)
         score = self.model(tensor)[:, 0].sum()
         score.backward()
@@ -69,8 +54,6 @@ class GradCAM:
         weighted = (weights * self.activations).sum(dim=1, keepdim=True)
         cam = F.relu(weighted)
         if float(cam.max()) <= 0:
-            # every weighted channel was negative; the magnitude still shows
-            # where the score was sensitive, which beats an empty map
             cam = weighted.abs()
         cam = F.interpolate(cam, size=tensor.shape[-2:], mode="bilinear", align_corners=False)
         cam = cam[0, 0].cpu().numpy()
@@ -80,12 +63,6 @@ class GradCAM:
 
 
 def overlay(original: Image.Image, cam: np.ndarray, alpha: float = 0.62, floor: float = 0.15) -> Image.Image:
-    """Tint the hot part of the image; leave the rest of the photo untouched.
-
-    A plain blend would wash the whole photo out in a flat colour. Here the
-    colour is warm and its opacity follows the heat, so only the region the
-    model used is marked.
-    """
     cam_img = Image.fromarray((cam * 255).astype(np.uint8)).resize(original.size, Image.BILINEAR)
     heat = np.asarray(cam_img, dtype=np.float32) / 255.0
 
@@ -101,7 +78,6 @@ def overlay(original: Image.Image, cam: np.ndarray, alpha: float = 0.62, floor: 
 
 
 def attention_summary(cam: np.ndarray, grid: int = 3) -> Dict[str, object]:
-    """Where the heat sits, as a 3x3 region name plus how concentrated it is."""
     if cam.size == 0 or float(np.max(cam)) <= 1e-8:
         return {"region": "no clear focus", "share_in_top_region": None,
                 "regions_touched": 0, "pattern": "no clear focus"}
@@ -125,7 +101,6 @@ def attention_summary(cam: np.ndarray, grid: int = 3) -> Dict[str, object]:
 
 
 def sentence(summary: Dict[str, object], probability: float, threshold: float) -> str:
-    """One plain sentence: the call, where it looked, how sure it is."""
     verdict = "looks like cancer" if probability >= threshold else "does not look like cancer"
     if summary.get("pattern") == "no clear focus":
         return (f"The model says this image {verdict} (score {probability:.2f}, decision line "
@@ -139,8 +114,6 @@ def sentence(summary: Dict[str, object], probability: float, threshold: float) -
 
 
 class Predictor:
-    """Loads a checkpoint once, then answers image by image."""
-
     def __init__(self, checkpoint: str | Path, device: str = "auto"):
         self.device = torch.device(device) if device != "auto" else torch.device(
             "cuda" if torch.cuda.is_available() else "cpu")
@@ -160,7 +133,6 @@ class Predictor:
         return float(torch.sigmoid(self.model(self._tensor(image)).float()).cpu().item())
 
     def predict(self, image: Image.Image) -> Dict[str, object]:
-        """Score, label, plain sentence and the heat map for one image."""
         probability = self.probability(image)
         is_cancer = probability >= self.threshold
         result: Dict[str, object] = {
@@ -183,7 +155,7 @@ class Predictor:
             result["heatmap"] = overlay(image, cam)
             result["explanation"] = {"sentence": sentence(summary, probability, self.threshold),
                                      "attention": summary}
-        except Exception as error:  # the heat map is an extra; never lose the prediction over it
+        except Exception as error:
             result["explanation"] = {"sentence": sentence({"pattern": "no clear focus"}, probability,
                                                           self.threshold),
                                      "attention": {"region": "unknown", "pattern": "unavailable",
