@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Data and credentials: never commit these
+data/
+ham10000/
+HAM10000_images_part_*/
+kaggle.json
+.kaggle/
+*.zip
+
+# Model weights and run output: rebuild with src.train
+models/*.pt
+runs/
+*.pt
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
