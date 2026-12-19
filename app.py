@@ -1,14 +1,3 @@
-"""DermaScan-AI web app: one page, one endpoint.
-
-    pip install -r requirements.txt
-    cp runs/resnet18/best.pt models/best.pt
-    uvicorn app:app --reload --port 8000
-    # open http://localhost:8000   (page)   http://localhost:8000/docs   (API)
-
-POST /predict takes an image and returns the call, the score, one plain sentence
-and the Grad-CAM overlay as a base64 PNG. The model code lives in src/; this file
-only does HTTP.
-"""
 from __future__ import annotations
 
 import base64
@@ -44,10 +33,6 @@ _lock = threading.Lock()
 
 
 def _load_model():
-    """Load the checkpoint once, on first use.
-
-    Lazy so a missing model gives a clear 503 instead of killing the server.
-    """
     if _state["loaded"]:
         return _state["predictor"]
     with _lock:
@@ -55,7 +40,7 @@ def _load_model():
             try:
                 _state["predictor"] = Predictor(CHECKPOINT)
                 _state["error"] = None
-            except Exception as error:  # noqa: BLE001 - report, never crash
+            except Exception as error:  # noqa: BLE001
                 _state["predictor"] = None
                 _state["error"] = str(error)
             _state["loaded"] = True
@@ -109,7 +94,6 @@ def health():
 
 @app.post("/predict", tags=["inference"])
 async def predict(file: UploadFile = File(..., description="Skin lesion photo (jpg, png, webp).")):
-    """Classify one image as cancer / not cancer, with a heat map and one sentence."""
     predictor = _predictor()
     image = _decode(await file.read(), file.content_type)
 
