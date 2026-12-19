@@ -179,7 +179,6 @@ DermaScan-AI/
 ├── screenshot.jpg          the page, for this README
 ├── requirements.txt
 ├── LICENSE
-├── PUSH.md                 how to put this on GitHub
 └── README.md
 ```
 
@@ -312,5 +311,3 @@ Errors: `400` unreadable image, `413` over 10 MB, `415` wrong file type, `503` n
 ## 10. Licence
 
 Code: MIT, see [LICENSE](LICENSE). Data: HAM10000, CC BY-NC-SA 4.0, non-commercial.
-
-Putting this on GitHub: [PUSH.md](PUSH.md).
