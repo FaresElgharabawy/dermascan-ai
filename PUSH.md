@@ -1,7 +1,7 @@
 # Put this on GitHub
 
-The repository already has one commit, authored as **Fares Hisham**. Two steps left: set your email,
-then create the repository and push.
+The repository already has one commit. Two steps left: set your git identity, then create the
+repository and push.
 
 ---
 
@@ -10,7 +10,7 @@ then create the repository and push.
 The commit carries a placeholder address, because nobody should invent an email for you:
 
 ```text
-Fares Hisham <CHANGE-ME@users.noreply.github.com>
+CHANGE-ME@users.noreply.github.com
 ```
 
 Use your GitHub address. To keep your real email off a public repository, use the noreply one:
@@ -18,7 +18,7 @@ Use your GitHub address. To keep your real email off a public repository, use th
 `12345678+your-username@users.noreply.github.com`.
 
 ```bash
-git config user.name  "Fares Hisham"
+git config user.name  "YOUR-NAME"
 git config user.email "YOUR-ADDRESS-HERE"
 git commit --amend --reset-author --no-edit
 git log -1 --format="%an <%ae>"
@@ -33,7 +33,7 @@ git log -1 --format="%an <%ae>"
 **Description:**
 
 ```text
-Skin lesion screening with transfer learning on HAM10000: cancer / not cancer from a dermoscopy image, with Grad-CAM explanations and a FastAPI web app. AIE231 Neural Networks course project.
+Skin lesion screening with transfer learning on HAM10000: cancer / not cancer from a dermoscopy image, with Grad-CAM explanations and a FastAPI web app.
 ```
 
 **Topics:** `deep-learning` `pytorch` `transfer-learning` `ham10000` `skin-cancer` `medical-imaging`
@@ -65,7 +65,7 @@ scope `repo`.
 
 ```bash
 gh repo create dermascan-ai --public --source=. --remote=origin --push \
-  --description "Skin lesion screening with transfer learning on HAM10000: cancer / not cancer from a dermoscopy image, with Grad-CAM explanations and a FastAPI web app. AIE231 Neural Networks course project."
+  --description "Skin lesion screening with transfer learning on HAM10000: cancer / not cancer from a dermoscopy image, with Grad-CAM explanations and a FastAPI web app."
 
 gh repo edit --add-topic deep-learning,pytorch,transfer-learning,ham10000,skin-cancer,medical-imaging,grad-cam,fastapi
 ```
