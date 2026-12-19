@@ -111,35 +111,34 @@ ROC-AUC and recall inside each of the 7 diagnoses are reported next to it.
 
 ## 5. Results
 
-> **The numbers come from the notebook run on Colab, not from the machine this repository was built
-> on.** That machine has no GPU and no Kaggle access, so the pipeline was only checked end to end on a
-> handful of synthetic images, which proves the code runs and says nothing about performance. The
-> tables below are left as placeholders on purpose: running the notebook fills them in.
+> **The numbers below come from one run of the notebook on a Colab T4 GPU**, scored on the held-out
+> test split.
 
-### Test split (filled by the notebook run)
+### Test split (1,487 images)
 
 | metric | value |
 | --- | --- |
-| accuracy | _pending notebook run_ |
-| macro F1 | _pending notebook run_ |
-| sensitivity (cancer recall) | _pending notebook run_ |
-| specificity | _pending notebook run_ |
-| ROC-AUC | _pending notebook run_ |
-| PR-AUC | _pending notebook run_ |
-| confusion matrix (TP / FN / TN / FP) | _pending notebook run_ |
-| tuned threshold | _pending notebook run_ |
+| accuracy | 0.883 |
+| macro F1 | 0.8075 |
+| sensitivity (cancer recall) | 0.6632 |
+| specificity | 0.9358 |
+| precision | 0.7127 |
+| ROC-AUC | 0.9261 |
+| PR-AUC | 0.7772 |
+| confusion matrix (TP / FN / TN / FP) | 191 / 97 / 1122 / 77 |
+| tuned threshold | 0.82 |
 
 Recall by original diagnosis, which is where a screening tool shows its weak spot:
 
-| diagnosis | n | flagged as cancer | expected |
-| --- | --- | --- | --- |
-| mel | _pending_ | _pending_ | cancer |
-| bcc | _pending_ | _pending_ | cancer |
-| akiec | _pending_ | _pending_ | cancer |
-| nv | _pending_ | _pending_ | not cancer |
-| bkl | _pending_ | _pending_ | not cancer |
-| df | _pending_ | _pending_ | not cancer |
-| vasc | _pending_ | _pending_ | not cancer |
+| diagnosis | n | flagged as cancer | mean score | expected |
+| --- | --- | --- | --- | --- |
+| mel | 163 | 0.5399 | 0.7037 | cancer |
+| bcc | 73 | 0.8904 | 0.9375 | cancer |
+| akiec | 52 | 0.7308 | 0.8737 | cancer |
+| nv | 998 | 0.0451 | 0.1415 | not cancer |
+| bkl | 163 | 0.1656 | 0.3814 | not cancer |
+| df | 20 | 0.25 | 0.3844 | not cancer |
+| vasc | 18 | 0.0 | 0.078 | not cancer |
 
 Reproduce exactly:
 
